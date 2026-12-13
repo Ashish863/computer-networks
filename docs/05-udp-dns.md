@@ -34,3 +34,24 @@ Within a user-defined Docker bridge/Compose network, service names can resolve t
 1. Recursive vs authoritative DNS?
 2. Does DNSSEC encrypt queries?
 3. Why might a DNS change be delayed?
+
+## Interpret the result code, not just the ANSWER count
+
+| Observed result | Meaning | Useful next test |
+|---|---|---|
+| `NOERROR` with requested data | The observed resolver returned the record | Inspect the answer, TTL and which resolver was queried |
+| `NOERROR` with no requested RRset (NODATA) | Example: a name has an A record but no AAAA record | Query A and AAAA separately; examine authority/CNAME information |
+| `NXDOMAIN` | The response says the queried name does not exist (follow alias chains where relevant) | Check spelling and DNS zone; inspect negative-cache age |
+| `SERVFAIL` | The resolver could not complete the lookup successfully | Compare resolvers; check delegation, authoritative availability and DNSSEC validation |
+| Timeout | No usable response reached this client before its deadline | Check resolver IP, route and permitted DNS transport |
+
+An empty answer is not automatically NODATA: a referral, for example, can also have no answer records. Negative caching can preserve an earlier NXDOMAIN or missing record after a correction. A client cache flush does not flush an upstream recursive resolver. Positive TTL counts down at caches; it is not a universal deployment timer. Negative caching typically uses a TTL derived from the returned zone SOA, not the new record's TTL.
+
+### Distinguish what each lookup sees
+
+- `dig example.com A`: asks the configured DNS resolver, without first consulting application-specific or OS hosts-file rules.
+- `getent ahosts example.com`: follows the host's name-service configuration. An app using OS resolution may see this view rather than the output of dig.
+- `dig +trace example.com`: follows delegations from the DNS hierarchy as seen by the machine running the command. It does not inspect what the app's recursive resolver cached and may fail if direct DNS queries are filtered.
+- An app inside Compose might resolve `mongo`, while Windows cannot. Public DNS, host resolution, and Compose service discovery are distinct namespaces.
+
+**Recall:** DNS often uses UDP, but implementations can retry over TCP after a truncated UDP response. An answer tells you an address, not whether that address accepts HTTPS.
