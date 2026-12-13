@@ -62,3 +62,23 @@ TLS 1.3 encrypts much of the handshake after ServerHello, so packet visibility d
 Confirm scope/time; inspect DNS A/AAAA; provider and VPS health; cloud and host firewall; listening sockets; Nginx logs; container status/restarts; backend logs/request ID; database reachability/auth/pool; CPU/memory/disk/file descriptors; TLS chain/expiry/hostname; recent changes.
 
 Never disable firewalls as the first step, expose databases for testing, capture unauthorized traffic, or paste secrets/tokens into logs.
+
+## A decision tree you can actually use
+
+| First clear symptom | Evidence to collect | What to test next |
+|---|---|---|
+| Could not resolve host | Resolver result and query type | Correct resolver, A/AAAA, application vs shell resolution |
+| Immediate refusal | RST in capture or socket error and elapsed time | Destination IP/port, listening socket, namespace, active reject |
+| Repeated SYN with no observed reply | A bounded trace plus capture location | Route, filtering and destination state; if possible inspect both endpoints |
+| TCP connects; certificate error | Hostname, SAN, expiry and trust chain | Correct SNI/target and trust store; don't disable validation as a fix |
+| Browser fails but curl succeeds | Browser request and preflight headers | CORS, cookie restrictions, unintended redirect, browser-only policies |
+| HTTP 502/504 | Proxy error log and upstream address | Name resolution and listener from the proxy's network |
+| HTTP 401 | Which component emitted it; redacted request metadata | Auth configuration and credential validity |
+
+### Separate DNS from TLS without changing a hosts file
+
+For your own HTTPS service, use curl's `--resolve` to send the test to a specific IP while keeping the URL hostname for HTTP and certificate validation. Example form: `curl -v --resolve app.example.test:443:203.0.113.20 https://app.example.test/`. Replace both documentation placeholders with your own lab host and its known address. Compare to ordinary curl. A success only with the override suggests a name-to-address difference; it does not by itself identify which cache or DNS record is wrong.
+
+### Capture perspective
+
+Start by stating “captured on Windows loopback,” “WSL lo,” or “inside the Docker network.” The same connection may look different before and after NAT, and packets may be missed or coalesced. Wireshark display filters such as `tcp.stream eq 0` narrow what you see after capture; a tcpdump/BPF filter controls what you collect. Choose the actual stream number. Highlight a repeated sequence range rather than treating a Wireshark analysis label as an independent ground truth. Use the [guided lab](../labs/course-evidence.md) for a bounded local capture.
