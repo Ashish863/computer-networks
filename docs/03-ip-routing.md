@@ -39,3 +39,26 @@ Traceroute probes can be filtered; `*` does not automatically mean path failure.
 1. How many traditional usable addresses in /26?
 2. Define longest-prefix match.
 3. What is the first-hop Ethernet destination for an off-subnet packet?
+
+## Worked exercise: find the block before counting hosts
+
+For `192.168.10.77/26`, the mask is `255.255.255.192`. The final octet advances in blocks of `256 - 192 = 64`: 0, 64, 128 and 192.
+
+- 77 falls in the 64–127 block.
+- Network: `192.168.10.64`. Broadcast: `192.168.10.127`.
+- Conventional usable range: `192.168.10.65–126`, **62 hosts**, 64 addresses total.
+- `192.168.10.126` is on-link for this host; `192.168.10.130` is not on the same /26.
+
+Planning trick: for 25 ordinary IPv4 hosts, five host bits provide 32 total and 30 usable. Choose /27 (before separately accounting for any reserved IPs required by your environment). A /28 provides only 14 traditional usable addresses.
+
+## Route lookup: prefix before metric
+
+| Candidate | Example next hop | Metric |
+|---|---|---:|
+| `0.0.0.0/0` | Default gateway | 10 |
+| `10.0.0.0/8` | Router A | 20 |
+| `10.4.0.0/16` | Router B | 100 |
+
+For `10.4.5.6`, Router B wins in this table because /16 is the longest match. Its larger metric does not make the /8 preferable. Real Linux configurations can select a routing table first via policy rules; the example assumes a single selected table. Compare what you expect with `ip route get 10.4.5.6`, which asks the kernel for a decision and does not transmit a packet. In traceroute, asterisk hops can still forward normal traffic even if they do not reply to probes. Check the final destination separately.
+
+**Recall:** A routing decision identifies the *next hop*, not necessarily a machine whose address replaces the destination IP. NAT is a separate function.
