@@ -106,3 +106,43 @@ docker compose exec nginx wget -qO- http://backend:3000/health
 - `ECONNREFUSED mongo:27017`: Mongo process/readiness/listener.
 - HTTP 401: authentication.
 - HTTP 500: application/dependency error.
+
+## Case study: Windows → Nginx → Express → MongoDB
+
+This case comes from the separate [network deployment lab](https://github.com/Ashish863/real-world-network-deployment-lab). It ran in Docker Desktop and was bound to the Windows host's loopback. It did not expose a public VPS.
+
+```text
+Windows browser/curl
+  ├─ HTTP 127.0.0.1:8081 → Nginx:80 → HTTPS redirect
+  └─ HTTPS 127.0.0.1:8443 → Nginx:443
+                            └─ HTTP via Compose DNS → api:3000
+                                                       └─ MongoDB protocol → mongo:27017
+```
+
+| Evidence observed in the lab | What it demonstrated | What it did not demonstrate |
+|---|---|---|
+| HTTPS /health returned HTTP 200 | Windows could reach Nginx using HTTPS and get a response from the API route | Database readiness, Internet exposure or public trust |
+| Host tests to local ports 3000 and 27017 failed | Those API/database ports were not reachable by the tested Windows loopback path | Container-to-container ports were closed |
+| Resolving `mongo` from the API worked | Compose service discovery worked on that network | The credentials and database app path worked |
+| Mongo reported healthy; API database health responded | The configured checks passed at that time | Every query will succeed, or credentials/ports are safe from all other paths |
+
+### Re-test without changing the topology
+
+Run `docker compose ps` and the following from the **deployment lab directory**, with Docker Desktop running, the containers started, and the local certificate trusted.
+
+```powershell
+curl.exe -i https://localhost:8443/health
+curl.exe -i https://localhost:8443/api/db-health
+Test-NetConnection 127.0.0.1 -Port 8443
+Test-NetConnection 127.0.0.1 -Port 3000
+Test-NetConnection 127.0.0.1 -Port 27017
+```
+
+Port expectations for that lab: 8443 reachable; 3000 and 27017 not reachable from Windows, assuming no unrelated services own those ports. To inspect the app's view, use the Node runtime already in its container:
+
+```bash
+docker compose exec api node -e 'require("node:dns").lookup("mongo",(e,a)=>{ if(e){console.error(e.code);process.exitCode=1}else{console.log(a)} })'
+docker compose logs --tail=30 nginx api mongo
+```
+
+A Compose name is stable as an address to configure, but its resolved IP can change when the container is recreated. Startup readiness is not permanent readiness; compare database health and application logs independently when failures recur. On a real VPS, also check cloud rules, the OS firewall, publicly trusted certificates and administrative access. Don't expose the database to confirm connectivity.
