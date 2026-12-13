@@ -44,3 +44,27 @@ A React frontend calls `https://myapp.example/api/users`. Nginx is the public in
 - Check TLS chain, expiry and hostname.
 - Review recent deployments/config changes.
 - Document root cause, mitigation and prevention.
+
+## Work an incident from evidence
+
+**Scenario:** After a deployment, the browser says “the site is down.” DNS resolves to the expected address, TCP connects, the certificate verifies, and `curl` gets a 502 from Nginx.
+
+1. Record the URL, timestamp, status, request ID if present, and whether all clients are affected.
+2. Read the Nginx error log for that request. If the log reports a refused connection to the expected API address and port, the public DNS/TLS path already worked for this attempt. Move inside the proxy boundary.
+3. From the proxy network, check whether the upstream name resolves, then whether the API listens on the expected port and on a usable interface. Check API process logs; a container listed as running may not have a ready app.
+4. Compare `/health` with a database-backed check. If the liveness route passes but the database route fails, inspect private service DNS, TCP reachability, database readiness and credentials separately.
+5. After changing only what the evidence supports, repeat the original request path. Verify the healthy path and intended isolation. Document what changed, how you proved recovery, and what would catch a repeat.
+
+**Counterfactuals:** Change the symptom to a SAN mismatch: fix or select the right certificate before debugging API routes. Change it to a 401 from Express: inspect application authentication. Change it to a large upload silently stalling: compare sizes, proxy logs, timeouts and PMTUD. The same headline can hide failures at very different layers.
+
+### Incident write-up template
+
+```text
+Impact and affected path:
+First failing check (time + vantage point):
+Known-good boundary:
+Possible explanations:
+Next discriminating test:
+Confirmed cause and mitigation:
+Verification and prevention:
+```
