@@ -59,3 +59,19 @@ A trailing slash in `proxy_pass` changes URI rewriting. Express `trust proxy` mu
 2. Why is CORS not authentication?
 3. What is SNI?
 4. Difference between 502 and 504?
+
+## Two connections at a TLS-terminating reverse proxy
+
+```text
+Browser -- TCP + TLS + HTTPS --> Nginx -- separate TCP + HTTP --> Express
+```
+
+The first leg's certificate says nothing about encryption on the second. In the local deployment lab, Nginx presented a mkcert certificate and proxied to Express by service name. The browser's SNI is used in the TLS exchange to select the certificate; HTTP Host (or HTTP/2 authority) travels later and can select an application route. Inspect the certificate SAN for the hostname or IP you actually typed: a certificate for localhost is not enough for an arbitrary IP. A trusted development CA belongs only on machines you deliberately configure for this lab; never commit its private key.
+
+### Diagnose web-layer errors using a known endpoint
+
+- **Browser reports CORS; curl can read the API:** Look in DevTools for the actual request, the OPTIONS preflight (when applicable), redirects, and response headers. Different scheme, hostname or port means a different origin. In authenticated requests, check the named allowed origin, allowed method/headers, credential setting, and whether the browser sent cookies. A request may still reach the API even if the browser prevents JavaScript from reading the response.
+- **401 with a verified TLS connection:** Confirm which component returned the response. Trace credentials and expiration at that component rather than altering DNS or firewall rules.
+- **502 versus 504:** A refusal or broken upstream exchange often produces 502; an upstream wait that exceeds a proxy timeout often produces 504. The proxy error log gives the actual reason and destination. An HTTP status alone is not packet-level proof.
+
+Use browser DevTools with requests to your own application. CORS is not a restriction on server-side clients and is not a replacement for authentication or CSRF defenses. Browser response policies, cookie sending rules, and application permissions each answer different questions.
