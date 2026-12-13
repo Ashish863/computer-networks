@@ -52,3 +52,17 @@ Linux: `ip address`, `ip route`, `ip neigh`.
 1. Which layer forwards using IP prefixes?
 2. Why does a router create a new Layer 2 frame?
 3. What identifies a TCP endpoint?
+
+## Worked trace: an HTTPS request through a home gateway
+
+Assume an IPv4 laptop at `192.168.10.20/24`, gateway `192.168.10.1`, and `api.example.test` already resolved to `203.0.113.20` (documentation address). Assume HTTPS over TCP.
+
+1. The application asks the OS for a TCP connection to `203.0.113.20:443`. The OS chooses a local source port, for example 53040.
+2. The route lookup selects the gateway because the destination is outside the local prefix. ARP finds the gateway's MAC if the neighbor cache has no usable entry.
+3. The first frame is addressed to the gateway's MAC. Inside it, the destination IPv4 address is still `203.0.113.20`. The TCP header carries port 443. These three destinations answer three different questions: next link hop, network destination, and service endpoint.
+4. Routers replace the link-layer envelope hop by hop. At the home edge, NAT may also rewrite the source IP and port. On the return path, that NAT device uses its translation state to deliver the reply.
+5. After TCP connects, TLS authenticates the server and protects the HTTP request. The server may be a reverse proxy: it can receive the request and start a different connection to the app.
+
+**Predict:** If a port changes from 443 to 8443 while the resolved IP and route stay the same, which fields change? The destination TCP port changes; the next-hop MAC and destination IP need not. If the backend is on `localhost`, ordinary Ethernet/ARP is not involved in that loopback connection.
+
+**Observation boundary:** WSL, Windows and Docker can each have a different view of interfaces and sockets. Record which environment ran each command. A Windows loopback result cannot be directly equated with a container's loopback result.
