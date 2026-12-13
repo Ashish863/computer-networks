@@ -30,6 +30,15 @@ Examples connect networking concepts to browser requests, REST APIs, Node.js/Exp
 - Use Windows/Linux networking tools, Wireshark and tcpdump.
 - Design safer Docker/VPS deployments with controlled public ingress and private services.
 
+## Start here for revision
+
+- [Quick revision and answer key](docs/revision-guide.md): ten recall questions with explanations.
+- [Course-to-chapter index](docs/lesson-index.md): original course checkpoints mapped to these chapters.
+- [Guided labs with expected observations](labs/course-evidence.md): TCP on loopback, DNS vs HTTPS, and Docker boundary checks.
+- [Backend deployment case study](docs/11-docker-vps.md#case-study-windows--nginx--express--mongodb): see what the Windows and container-side tests actually proved.
+
+The course is complete; the roadmap checkboxes below track a fresh revision pass, not the original course completion.
+
 ## Learning roadmap
 
 Mark a phase complete only after reading its chapter and completing a practical exercise.
@@ -51,7 +60,7 @@ Mark a phase complete only after reading its chapter and completing a practical 
 
 **Progress key:** ⬜ Not started · 🟨 In progress · 🟩 Completed
 
-See the [30-lesson index](docs/lesson-index.md) for the mapping from the original lessons to these consolidated chapters.
+See the [course index](docs/lesson-index.md) for the mapping from the original lessons to these consolidated chapters.
 
 ## Chapter navigation
 
@@ -147,9 +156,8 @@ Use the [interview guide](interview/interview-prep.md) for core questions and pr
 ## Repository structure
 
 ```text
-computer-networks-mastery/
+computer-networks/
 ├── README.md
-├── CONTRIBUTING.md
 ├── docs/          # 12 detailed chapters + lesson index
 ├── labs/          # Windows, Linux and Wireshark exercises
 ├── diagrams/      # Mermaid source diagrams
